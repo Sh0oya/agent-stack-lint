@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+type: software
+title: agent-stack-lint
+abstract: >-
+  A read-only linter for AI coding agent configuration (Claude Code, Cursor,
+  Codex). It reports duplicate MCP servers, skills that appear unused,
+  instructions that seem to contradict each other and stale paths, as a CLI or
+  as a GitHub Action that comments on the pull request.
+authors:
+  - given-names: Mathieu
+    family-names: Haye
+    website: https://mathieuhaye.fr
+repository-code: https://github.com/Sh0oya/agent-stack-lint
+license: MIT
+version: 0.1.0
+keywords:
+  - claude-code
+  - cursor
+  - codex
+  - mcp
+  - agents-md
+  - linter
+  - github-action

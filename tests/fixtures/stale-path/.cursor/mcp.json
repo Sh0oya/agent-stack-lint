@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "cursor-tools": { "command": "node", "args": ["tools\\cursor_server.js"] }
+  }
+}

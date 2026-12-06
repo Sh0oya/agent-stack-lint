@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "docs": {
+      "type": "http",
+      "url": "https://docs.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${DOCS_TOKEN}" }
+    },
+    "repo-tools": {
+      "command": "python",
+      "args": ["tools/repo_tools_server.py"],
+      "env": { "REPO_TOOLS_TOKEN": "${REPO_TOOLS_TOKEN}" }
+    }
+  }
+}

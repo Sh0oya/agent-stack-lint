@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "search": { "url": "https://search.example.com/mcp" },
+    "search": { "url": "https://search-v2.example.com/mcp" }
+  }
+}

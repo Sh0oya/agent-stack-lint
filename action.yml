@@ -1,0 +1,106 @@
+name: agent-stack-lint
+description: Read-only lint of Claude Code, Cursor and Codex config (duplicate MCP servers, unused skills, contradicting instructions, stale paths), reported in one PR comment.
+author: Mathieu Haye
+branding:
+  icon: check-square
+  color: purple
+
+inputs:
+  path:
+    description: Directory to scan.
+    required: false
+    default: "."
+  fail-on:
+    description: Fail the step on `error` findings (default), on `warning` and worse, or `never`.
+    required: false
+    default: error
+  comment:
+    description: Post one comment on the pull request and update it on later runs.
+    required: false
+    default: "true"
+  comment-when-clean:
+    description: Also post a new comment when nothing is found. An existing comment is always updated.
+    required: false
+    default: "false"
+  exclude:
+    description: Space-separated directories to skip when looking for CLAUDE.md and AGENTS.md files.
+    required: false
+    default: ""
+  github-token:
+    description: "Token used for the comment. The job needs `pull-requests: write`."
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  exit-code:
+    description: 0 (clean for `fail-on`), 1 (findings), 2 (the scan could not run).
+    value: ${{ steps.lint.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install agent-stack-lint
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        if command -v pipx >/dev/null 2>&1; then
+          pipx install --force "$ACTION_PATH" >/dev/null
+        else
+          python3 -m pip install --quiet --disable-pip-version-check "$ACTION_PATH"
+        fi
+        agent-stack-lint --version
+
+    - name: Lint agent configuration
+      id: lint
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+      run: |
+        args=(--path "$INPUT_PATH")
+        for dir in $INPUT_EXCLUDE; do args+=(--exclude "$dir"); done
+        report="$RUNNER_TEMP/agent-stack-lint.md"
+        set +e
+        agent-stack-lint "${args[@]}" --format markdown --fail-on "$INPUT_FAIL_ON" > "$report"
+        code=$?
+        set -e
+        agent-stack-lint "${args[@]}" --fail-on never || true   # readable report in the log
+        cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        if grep -qE '^\| (🔴|🟡|🔵) ' "$report"; then findings=true; else findings=false; fi
+        {
+          echo "exit-code=$code"
+          echo "report=$report"
+          echo "has-findings=$findings"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target')
+      continue-on-error: true   # read-only tokens (forks) cannot comment: keep the lint result
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPORT: ${{ steps.lint.outputs.report }}
+        HAS_FINDINGS: ${{ steps.lint.outputs.has-findings }}
+        WHEN_CLEAN: ${{ inputs.comment-when-clean }}
+      run: |
+        marker='<!-- agent-stack-lint -->'
+        existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+          --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+        if [ -n "$existing" ]; then
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F "body=@$REPORT" >/dev/null
+          echo "Updated the existing agent-stack-lint comment."
+        elif [ "$HAS_FINDINGS" = "true" ] || [ "$WHEN_CLEAN" = "true" ]; then
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F "body=@$REPORT" >/dev/null
+          echo "Posted an agent-stack-lint comment."
+        else
+          echo "Nothing found and no earlier comment: no comment posted."
+        fi
+
+    - name: Result
+      shell: bash
+      env:
+        CODE: ${{ steps.lint.outputs.exit-code }}
+      run: exit "$CODE"
