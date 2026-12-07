@@ -1,9 +1,12 @@
 # agent-stack-lint
 
+Claude Code, Cursor and Codex configs drift apart. agent-stack-lint finds the drift in CI, without an LLM.
+
 [![CI](https://github.com/Sh0oya/agent-stack-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/Sh0oya/agent-stack-lint/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+[![GitHub Action](https://img.shields.io/badge/GitHub%20Action-available-2088FF?logo=githubactions&logoColor=white)](#github-action)
 
 **agent-stack-lint** is a read-only linter for **AI coding agent configuration** in a repository: `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.mcp.json`, `.cursor/mcp.json` and `.codex/config.toml`. It runs as a CLI or a GitHub Action, needs no model or API key, and reports:
 
@@ -15,6 +18,10 @@
 It **reports only**. It does not rewrite, move or delete anything, and it has no `--fix`.
 
 Inspired by [Suat Ozkaya (@suatozkaya_dev)](https://x.com/suatozkaya_dev/status/2126082562691104772). This is an independent reimplementation of the idea, not a copy of that repository.
+
+![agent-stack-lint Markdown report: 2 errors and 2 warnings in a table with severity, rule, location and finding, for duplicate MCP servers across .mcp.json, .cursor/mcp.json and .codex/config.toml, and a token written in clear.](https://raw.githubusercontent.com/Sh0oya/agent-stack-lint/main/docs/images/pr-comment.png)
+
+<sub>`agent-stack-lint --format markdown` on the `dup-mcp` test fixture: the body of the comment the Action posts on a pull request.</sub>
 
 ## Quick start
 
@@ -159,8 +166,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - uses: Sh0oya/agent-stack-lint@main
@@ -291,7 +298,7 @@ The fixtures (`clean-repo`, `dup-mcp`, `stale-path`, `unused-skill`, `contradict
 
 ## Related tools
 
-Two other tools for AI coding agents, by the same author:
+Part of a set of three small tools for AI coding agents, by the same author. The other two:
 
 - [agent-secrets-hooks](https://github.com/Sh0oya/agent-secrets-hooks): Claude Code hooks that let the agent see environment variable names, never their values.
 - [mcp-contract-ci](https://github.com/Sh0oya/mcp-contract-ci): fail a pull request when an MCP server's tool contract (names and schemas) regresses.
